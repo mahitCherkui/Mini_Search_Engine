@@ -1,7 +1,3 @@
-# gets posts from reddit and saves them as txt files in the data folder
-# so the search engine can search them like the other articles
-# reddit blocks the .json pages now so this uses the rss feed instead
-# run with: python3 reddit_scraper.py
 import os
 import time
 import html
@@ -10,11 +6,9 @@ import urllib.error
 import xml.etree.ElementTree as ET
 
 DATA_FOLDER = "data"
-# rss feeds use this namespace so every tag name needs it in front
 ATOM = "{http://www.w3.org/2005/Atom}"
 
 
-# the post text comes as html so this takes out the <tags>
 def remove_tags(text):
     result = ""
     inside_tag = False
@@ -26,18 +20,13 @@ def remove_tags(text):
             result = result + " "
         elif not inside_tag:
             result = result + ch
-    # turns things like &amp; back into &
     result = html.unescape(result)
-    # get rid of extra spaces
     return " ".join(result.split())
-
 
 def get_posts(subreddit):
     url = "https://www.reddit.com/r/" + subreddit + "/.rss"
-    # reddit blocks requests that dont look like a browser
     request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) mini-search-engine/1.0"})
 
-    # try a few times because reddit sometimes says 429 (too many requests)
     root = None
     for attempt in range(3):
         try:
@@ -68,10 +57,8 @@ def get_posts(subreddit):
         text = ""
         if content != None and content.text != None:
             text = remove_tags(content.text)
-        # link posts only say "submitted by /u/... [link] [comments]" so cut that off
         if "submitted by" in text:
             text = text[:text.find("submitted by")].strip()
-        # link posts have no real text so just use the title
         if text == "":
             text = title
         posts.append((title, text))

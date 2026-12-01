@@ -6,6 +6,9 @@ DATA_FOLDER = "data"
 
 
 def load_documents(folder):
+    if not os.path.isdir(folder):
+        print(folder + " not found; it should be included in the submission")
+        return []
     docs = []
     count = 1
     files = sorted(os.listdir(folder))
@@ -49,6 +52,8 @@ def main():
 
         if len(results) == 0:
             print("No results found.")
+            if len(index.suggestions) > 0:
+                print("Did you mean: " + " or ".join(index.suggestions) + "?")
         else:
             print("Top results:")
             rank = 1
