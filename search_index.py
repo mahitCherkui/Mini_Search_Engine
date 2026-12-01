@@ -1,7 +1,7 @@
 import heapq
+import difflib
 from preprocess import preprocess
 from document import Document
-
 
 class SearchIndex:
     def __init__(self):
@@ -10,6 +10,7 @@ class SearchIndex:
         self.index = {}
         # doc_id -> Document object
         self.documents = {}
+        self.suggestions = []
 
     def add_document(self, doc):
         self.documents[doc.doc_id] = doc
@@ -29,24 +30,35 @@ class SearchIndex:
 
     def search(self, query, k=5):
         query_words = preprocess(query)
+        self.suggestions = []
 
-        # empty query (or only stop words)
+        #empty query (or only stop words)
         if len(query_words) == 0:
             return []
 
-        # find docs that have ALL the words using sets
+        #find docs that have ALL the words using sets
         matching = None
+        missing = False
         for word in query_words:
             if word not in self.index:
                 # word isnt anywhere so nothing can match all words
-                return []
-            docs_with_word = set(self.index[word].keys())
-            if matching == None:
-                matching = docs_with_word
+                missing = True
+                # close spelling matches against the words we have indexed
+                close = difflib.get_close_matches(word, list(self.index.keys()), n=2, cutoff=0.7)
+                for c in close:
+                    if c not in self.suggestions:
+                        self.suggestions.append(c)
             else:
-                matching = matching & docs_with_word  # intersection
+                docs_with_word = set(self.index[word].keys())
+                if matching == None:
+                    matching = docs_with_word
+                else:
+                    matching = matching & docs_with_word  # intersection
 
-        # score = total count of the query words in the doc
+        if missing:
+            return []
+
+        #score = total count of the query words in the doc
         scores = []
         for doc_id in matching:
             score = 0
@@ -54,7 +66,8 @@ class SearchIndex:
                 score = score + self.index[word][doc_id]
             scores.append((score, doc_id))
 
-        # heap to get the top k
+        #heap to get the top k
+        #tuples compare score first; if scores tie, the larger doc id goes first
         top = heapq.nlargest(k, scores)
 
         results = []
