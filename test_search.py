@@ -5,6 +5,7 @@ import unittest
 from document import Document
 from search_index import SearchIndex
 from preprocess import preprocess
+import main
 
 
 def make_index():
@@ -41,6 +42,7 @@ class TestSearch(unittest.TestCase):
         index = make_index()
         results = index.search("elephant")
         self.assertEqual(results, [])
+        self.assertEqual(index.suggestions, [])
 
     def test_empty_query(self):
         index = make_index()
@@ -71,6 +73,29 @@ class TestSearch(unittest.TestCase):
         index.add_document(Document(2, "Gym", "I like running at the gym"))
         results = index.search("run")
         self.assertEqual(len(results), 2)
+
+    def test_spelling_suggestion(self):
+        index = SearchIndex()
+        index.add_document(Document(1, "Sports", "The basketball game was close"))
+        # "basketbal" is a bad typo to test: the stemmer already turns
+        # "basketball" into "basketbal" (it drops the double l)
+        results = index.search("bascetball")
+        self.assertEqual(results, [])
+        self.assertTrue("basketbal" in index.suggestions)
+
+    def test_tie_break(self):
+        index = SearchIndex()
+        index.add_document(Document(1, "One", "apple pie"))
+        index.add_document(Document(2, "Two", "apple tart"))
+        results = index.search("apple")
+        # same word count, larger doc id first
+        self.assertEqual(results[0][0].doc_id, 2)
+        self.assertEqual(results[1][0].doc_id, 1)
+        self.assertEqual(results[0][1], results[1][1])
+
+    def test_missing_folder(self):
+        docs = main.load_documents("this_folder_does_not_exist_xyz")
+        self.assertEqual(docs, [])
 
 
 if __name__ == "__main__":
